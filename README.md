@@ -17,72 +17,7 @@ Las versiones directas están en `pyproject.toml`; **todas** las dependencias tr
 
 ---
 
-## Parte 1: Profesor (construir y publicar)
-
-Los estudiantes **no construyen** la imagen: la descargan ya hecha. Así la homogeneidad no depende de lo que haya en PyPI el día en que cada uno instala.
-
-### 1. Generar el lockfile (una vez por semestre o al actualizar)
-
-```bash
-# Instalar uv: https://docs.astral.sh/uv/
-uv lock            # genera uv.lock, válido para cualquier plataforma
-git add pyproject.toml uv.lock
-```
-
-### 2. Construir y probar localmente
-
-```bash
-docker build -t tavi-environment:2027.1.0 .
-docker run --rm tavi-environment:2027.1.0 python /opt/tavi/check_env.py
-```
-
-El build ejecuta `check_env.py` al final: si algún import falla, la imagen no se genera.
-
-### 3. Publicar en Docker Hub con GitHub Actions (recomendado)
-
-El workflow `.github/workflows/docker-publish.yml` construye la imagen para `linux/amd64` y `linux/arm64` en runners nativos de GitHub (sin emulación) y la publica en Docker Hub.
-
-**Configuración inicial (una sola vez):**
-
-1. En Docker Hub, cree el repositorio público `tavi-environment`.
-2. En Docker Hub, vaya a *Account settings > Personal access tokens* y genere un token con permiso **Read & Write**.
-3. En GitHub, vaya a *Settings > Secrets and variables > Actions* y agregue:
-   - **Variable** `DOCKERHUB_USERNAME`: su usuario u organización de Docker Hub.
-   - **Secret** `DOCKERHUB_TOKEN`: el token del paso 2.
-4. Reemplace `USUARIO` en `compose.yaml` y `.devcontainer/devcontainer.json` por su usuario de Docker Hub.
-
-**Publicar una versión:**
-
-```bash
-git tag v2027.1.0
-git push origin v2027.1.0
-```
-
-Esto publica `USUARIO/tavi-environment:2027.1.0`, `:2027.1` y `:latest`. El workflow se detiene si la versión del tag no coincide con la de `pyproject.toml` y el `ARG IMAGE_VERSION` del Dockerfile. Los pull requests que modifiquen el entorno solo construyen la imagen, sin publicarla.
-
-**Publicación manual (alternativa):**
-
-```bash
-docker login
-docker buildx create --use --name tavi-builder
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t USUARIO/tavi-environment:2027.1.0 --push .
-```
-
-Compilar llama.cpp para arm64 bajo emulación es lento (puede tardar más de 30 minutos), por eso se recomienda GitHub Actions.
-
-**No sobrescriba tags.** Si corrige algo a mitad de semestre, publique `2027.1.1` y avise. Para máxima rigurosidad puede fijar el digest (`imagen@sha256:...`) en `compose.yaml`.
-
-### 4. Actualizar una versión
-
-1. Editar las versiones de paquetes y la versión del entorno en `pyproject.toml`.
-2. Actualizar `ARG IMAGE_VERSION` en el Dockerfile y el tag en `compose.yaml` y `devcontainer.json`.
-3. `uv lock` y subir los cambios.
-4. Crear y subir el tag nuevo (`git tag v2027.1.1 && git push origin v2027.1.1`).
-
----
-
-## Parte 2: Estudiantes (uso diario)
+## Parte 1: Estudiantes (uso diario)
 
 ### Requisitos
 
@@ -156,6 +91,71 @@ lms = ChatOpenAI(base_url=os.environ["LMSTUDIO_BASE_URL"], api_key="lm-studio", 
 | En Linux, archivos creados quedan con otro dueño | Su UID no es 1000. Descomente `user:` en `compose.yaml` con el valor de `id -u`. |
 | En Linux, el contenedor no llega a Ollama | Ollama escucha solo en 127.0.0.1. Inícielo con `OLLAMA_HOST=0.0.0.0 ollama serve`. En LM Studio, active "Serve on Local Network". |
 | `Illegal instruction` al cargar un modelo | Avise al profesor: la imagen debe construirse con `GGML_NATIVE=OFF`. |
+
+---
+
+## Parte 2: Profesor (construir y publicar)
+
+Los estudiantes **no construyen** la imagen: la descargan ya hecha. Así la homogeneidad no depende de lo que haya en PyPI el día en que cada uno instala.
+
+### 1. Generar el lockfile (una vez por semestre o al actualizar)
+
+```bash
+# Instalar uv: https://docs.astral.sh/uv/
+uv lock            # genera uv.lock, válido para cualquier plataforma
+git add pyproject.toml uv.lock
+```
+
+### 2. Construir y probar localmente
+
+```bash
+docker build -t tavi-environment:2027.1.0 .
+docker run --rm tavi-environment:2027.1.0 python /opt/tavi/check_env.py
+```
+
+El build ejecuta `check_env.py` al final: si algún import falla, la imagen no se genera.
+
+### 3. Publicar en Docker Hub con GitHub Actions (recomendado)
+
+El workflow `.github/workflows/docker-publish.yml` construye la imagen para `linux/amd64` y `linux/arm64` en runners nativos de GitHub (sin emulación) y la publica en Docker Hub.
+
+**Configuración inicial (una sola vez):**
+
+1. En Docker Hub, cree el repositorio público `tavi-environment`.
+2. En Docker Hub, vaya a *Account settings > Personal access tokens* y genere un token con permiso **Read & Write**.
+3. En GitHub, vaya a *Settings > Secrets and variables > Actions* y agregue:
+   - **Variable** `DOCKERHUB_USERNAME`: su usuario u organización de Docker Hub.
+   - **Secret** `DOCKERHUB_TOKEN`: el token del paso 2.
+4. Reemplace `USUARIO` en `compose.yaml` y `.devcontainer/devcontainer.json` por su usuario de Docker Hub.
+
+**Publicar una versión:**
+
+```bash
+git tag v2027.1.0
+git push origin v2027.1.0
+```
+
+Esto publica `USUARIO/tavi-environment:2027.1.0`, `:2027.1` y `:latest`. El workflow se detiene si la versión del tag no coincide con la de `pyproject.toml` y el `ARG IMAGE_VERSION` del Dockerfile. Los pull requests que modifiquen el entorno solo construyen la imagen, sin publicarla.
+
+**Publicación manual (alternativa):**
+
+```bash
+docker login
+docker buildx create --use --name tavi-builder
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t USUARIO/tavi-environment:2027.1.0 --push .
+```
+
+Compilar llama.cpp para arm64 bajo emulación es lento (puede tardar más de 30 minutos), por eso se recomienda GitHub Actions.
+
+**No sobrescriba tags.** Si corrige algo a mitad de semestre, publique `2027.1.1` y avise. Para máxima rigurosidad puede fijar el digest (`imagen@sha256:...`) en `compose.yaml`.
+
+### 4. Actualizar una versión
+
+1. Editar las versiones de paquetes y la versión del entorno en `pyproject.toml`.
+2. Actualizar `ARG IMAGE_VERSION` en el Dockerfile y el tag en `compose.yaml` y `devcontainer.json`.
+3. `uv lock` y subir los cambios.
+4. Crear y subir el tag nuevo (`git tag v2027.1.1 && git push origin v2027.1.1`).
 
 ---
 
