@@ -1,6 +1,6 @@
 {
   "name": "TAVI (LangChain)",
-  "image": "USUARIO/tavi-environment:2027.1.0",
+  "image": "dgacitua/tavi-environment:2027.1.0",
   "workspaceFolder": "/workspace",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   "remoteUser": "tavi",
