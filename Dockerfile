@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 # Imagen oficial del curso TAVI: Python 3.12 + LangChain + llama.cpp (CPU/OpenBLAS) + JupyterLab
 ARG PYTHON_VERSION=3.12
 ARG DEBIAN_RELEASE=trixie
