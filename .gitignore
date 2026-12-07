@@ -1,0 +1,37 @@
+# Secretos (usar .env.example como plantilla)
+.env
+.env.*
+!.env.example
+
+# Modelos y pesos (pesados, se descargan aparte)
+models/
+*.gguf
+*.bin
+*.safetensors
+
+# Índices y bases vectoriales generadas
+chroma_db/
+.chroma/
+*.faiss
+*.pkl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# IMPORTANTE: uv.lock SÍ se versiona (garantiza versiones idénticas)

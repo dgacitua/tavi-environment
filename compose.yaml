@@ -1,0 +1,26 @@
+# Uso para estudiantes:  docker compose up   ->  abrir http://localhost:8888  (token: el de JUPYTER_TOKEN)
+services:
+  lab:
+    # Reemplazar por el registro donde publique la imagen el profesor
+    image: USUARIO/tavi-environment:2027.1.0
+    container_name: tavi-environment
+    ports:
+      - "127.0.0.1:8888:8888"          # solo accesible desde el propio computador
+    env_file:
+      - path: .env                     # API keys (OPENAI_API_KEY, GOOGLE_API_KEY, ...)
+        required: false
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-tavi}
+      # Ollama o LM Studio corriendo en el computador anfitrión
+      OLLAMA_HOST: http://host.docker.internal:11434
+      LMSTUDIO_BASE_URL: http://host.docker.internal:1234/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # necesario en Linux; en Mac/Windows ya existe
+    volumes:
+      - ./:/workspace                  # notebooks y código del estudiante (persisten fuera del contenedor)
+      - hf-cache:/home/tavi/.cache/huggingface   # modelos de embeddings descargados
+    # En Linux, si tu UID no es 1000, descomenta y ajusta (ver `id -u`):
+    # user: "1001:1001"
+
+volumes:
+  hf-cache:

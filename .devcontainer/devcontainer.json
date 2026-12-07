@@ -1,0 +1,17 @@
+{
+  "name": "TAVI (LangChain)",
+  "image": "USUARIO/tavi-environment:2027.1.0",
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "remoteUser": "tavi",
+  "runArgs": ["--env-file", "${localWorkspaceFolder}/.env", "--add-host=host.docker.internal:host-gateway"],
+  "containerEnv": {
+    "OLLAMA_HOST": "http://host.docker.internal:11434"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+      "settings": { "python.defaultInterpreterPath": "/opt/tavi/.venv/bin/python" }
+    }
+  }
+}

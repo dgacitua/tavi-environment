@@ -1,0 +1,74 @@
+# Construye la imagen tavi-environment para amd64 y arm64 en runners nativos
+# de GitHub y la publica en Docker Hub al crear un tag de versión (v2027.1.0).
+#
+# Configuración previa en GitHub (Settings > Secrets and variables > Actions):
+#   Variable  DOCKERHUB_USERNAME : usuario u organización de Docker Hub
+#   Secret    DOCKERHUB_TOKEN    : Personal Access Token con permiso Read & Write
+
+name: Publicar imagen en Docker Hub
+
+on:
+  push:
+    tags: ["v*.*.*"]            # publica: git tag v2027.1.0 && git push origin v2027.1.0
+  pull_request:                 # solo construye (no publica) para validar cambios
+    paths:
+      - Dockerfile
+      - pyproject.toml
+      - uv.lock
+      - check_env.py
+      - .github/workflows/docker-publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-version:
+    name: Verificar versión
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: El lockfile existe
+        run: test -f uv.lock || { echo "::error::Falta uv.lock. Ejecute 'uv lock' y súbalo."; exit 1; }
+      - name: El tag coincide con pyproject.toml y Dockerfile
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PY=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+          DF=$(grep -m1 '^ARG IMAGE_VERSION=' Dockerfile | cut -d= -f2)
+          echo "tag=$TAG  pyproject=$PY  Dockerfile=$DF"
+          if [ "$TAG" != "$PY" ] || [ "$TAG" != "$DF" ]; then
+            echo "::error::La versión del tag ($TAG) no coincide con pyproject.toml ($PY) o Dockerfile ($DF)."
+            exit 1
+          fi
+
+  build:
+    name: Construir y publicar
+    needs: check-version
+    # Workflow reutilizable oficial de Docker: reparte una plataforma por runner
+    # nativo (sin emulación QEMU) y luego une ambas en una sola imagen multi-arch.
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      id-token: write           # firma de atestaciones y caché
+    with:
+      output: image
+      push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      platforms: linux/amd64,linux/arm64
+      meta-images: ${{ vars.DOCKERHUB_USERNAME }}/tavi-environment
+      meta-tags: |
+        type=semver,pattern={{version}}
+        type=semver,pattern={{major}}.{{minor}}
+        type=ref,event=pr
+      set-meta-labels: true
+      cache: true               # reutiliza la compilación de llama.cpp entre ejecuciones
+      cache-mode: max
+    secrets:
+      registry-auths: |
+        - registry: docker.io
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}

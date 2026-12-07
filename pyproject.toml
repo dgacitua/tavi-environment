@@ -1,0 +1,58 @@
+# Entorno oficial del curso Taller de Agentes Virtuales Inteligentes (TAVI)
+# Las versiones directas van fijadas; uv.lock fija TODAS las transitivas.
+# Para actualizar: editar aquí, correr `uv lock`, reconstruir y publicar un tag nuevo.
+
+[project]
+name = "tavi-env"
+version = "2027.1.0"
+description = "Entorno Python + LangChain para el curso TAVI (USACH)"
+license = "MIT"
+requires-python = "==3.12.*"
+dependencies = [
+    # Núcleo LangChain / LangGraph
+    "langchain==1.5.2",
+    "langchain-core==1.9.2",
+    "langchain-community==0.4.2",
+    "langchain-text-splitters==1.2.0",
+    "langgraph==1.2.25",
+    "langsmith==0.16.9",
+
+    # Proveedores de modelos (locales y en la nube)
+    "langchain-ollama==1.2.0",
+    "langchain-openai==1.8.7",          # también sirve para LM Studio, Groq, OpenRouter (API compatible)
+    "langchain-google-genai==4.5.4",
+    "langchain-anthropic==1.9.0",
+    "langchain-huggingface==1.3.0",
+    "llama-cpp-python==0.3.38",         # se compila con OpenBLAS en el Dockerfile
+
+    # RAG: embeddings, vector stores y carga de documentos
+    "torch==2.15.0",                    # versión CPU (ver [tool.uv.sources])
+    "sentence-transformers==6.3.0",
+    "faiss-cpu==1.16.1",
+    "langchain-chroma==1.2.0",
+    "pypdf==7.3.0",
+    "pdfplumber==0.11.11",
+
+    # MCP
+    "mcp[cli]>=1.24,<2",            # langchain-mcp-adapters 0.3.x aún exige mcp 1.x
+    "langchain-mcp-adapters==0.3.2",
+
+    # Utilidades y notebooks
+    "python-dotenv",
+    "pydantic>=2",
+    "jupyterlab==4.6.7",
+    "ipykernel==7.4.0",
+    "ipywidgets",
+]
+
+[tool.uv]
+package = false   # es un entorno, no un paquete instalable
+
+# PyTorch solo-CPU: evita descargar ~3 GB de librerías CUDA que no se usan
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]

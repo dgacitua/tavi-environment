@@ -1,0 +1,4 @@
+*
+!pyproject.toml
+!uv.lock
+!check_env.py
