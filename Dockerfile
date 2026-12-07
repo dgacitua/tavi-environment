@@ -20,7 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/tavi/.venv \
     # GGML_NATIVE=OFF es clave: sin esto llama.cpp se optimiza para la CPU de la máquina
     # que construye y falla con "Illegal instruction" en los computadores de los estudiantes.
-    CMAKE_ARGS="-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS -DGGML_NATIVE=OFF"
+    CMAKE_ARGS="-DGGML_NATIVE=OFF"
 
 WORKDIR /opt/tavi
 COPY pyproject.toml uv.lock ./
