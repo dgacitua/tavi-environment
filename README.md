@@ -109,11 +109,12 @@ git add pyproject.toml uv.lock
 ### 2. Construir y probar localmente
 
 ```bash
-docker build -t tavi-environment:2027.1.0 .
-docker run --rm tavi-environment:2027.1.0 python /opt/tavi/check_env.py
+VERSION=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+docker build -t "tavi-environment:$VERSION" .
+docker run --rm "tavi-environment:$VERSION" python /opt/tavi/check_env.py
 ```
 
-El build ejecuta `check_env.py` al final: si algún import falla, la imagen no se genera.
+El build ejecuta `check_env.py` y las pruebas de `tests/dummy_llm_test.py`: si fallan, la imagen no se genera.
 
 ### 3. Publicar en Docker Hub con GitHub Actions (recomendado)
 
@@ -131,31 +132,34 @@ El workflow `.github/workflows/docker-publish.yml` construye la imagen para `lin
 **Publicar una versión:**
 
 ```bash
-git tag v2027.1.0
-git push origin v2027.1.0
+VERSION=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+git tag "v$VERSION"
+git push origin "v$VERSION"
 ```
 
-Esto publica `USUARIO/tavi-environment:2027.1.0`, `:2027.1` y `:latest`. El workflow se detiene si la versión del tag no coincide con la de `pyproject.toml` y el `ARG IMAGE_VERSION` del Dockerfile. Los pull requests que modifiquen el entorno solo construyen la imagen, sin publicarla.
+Esto publica `USUARIO/tavi-environment:$VERSION` y el tag de la versión mayor y menor. El workflow se detiene si la versión del tag o las referencias de la imagen no coinciden con `pyproject.toml`. Los pull requests que modifiquen el entorno solo construyen la imagen, sin publicarla.
 
 **Publicación manual (alternativa):**
 
 ```bash
 docker login
 docker buildx create --use --name tavi-builder
+VERSION=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
 docker buildx build --platform linux/amd64,linux/arm64 \
-  -t USUARIO/tavi-environment:2027.1.0 --push .
+  -t "USUARIO/tavi-environment:$VERSION" --push .
 ```
 
 Compilar llama.cpp para arm64 bajo emulación es lento (puede tardar más de 30 minutos), por eso se recomienda GitHub Actions.
 
-**No sobrescriba tags.** Si corrige algo a mitad de semestre, publique `2027.1.1` y avise. Para máxima rigurosidad puede fijar el digest (`imagen@sha256:...`) en `compose.yaml`.
+**No sobrescriba tags.** Si corrige algo a mitad de semestre, incremente la versión y avise. Para máxima rigurosidad puede fijar el digest (`imagen@sha256:...`) en `compose.yaml`.
 
 ### 4. Actualizar una versión
 
-1. Editar las versiones de paquetes y la versión del entorno en `pyproject.toml`.
-2. Actualizar `ARG IMAGE_VERSION` en el Dockerfile y el tag en `compose.yaml` y `devcontainer.json`.
-3. `uv lock` y subir los cambios.
-4. Crear y subir el tag nuevo (`git tag v2027.1.1 && git push origin v2027.1.1`).
+1. Editar la versión del entorno (y, si corresponde, las versiones de paquetes) en `pyproject.toml`.
+2. Ejecutar `python scripts/sync_version.py` y `uv lock`, y subir los cambios.
+3. Crear y subir el tag correspondiente a la nueva versión.
+
+El script actualiza el Dockerfile, `compose.yaml`, `.devcontainer/devcontainer.json` y `.env.example`. El archivo local `.env` no se modifica: si contiene `IMAGE_VERSION`, actualícelo para usar la nueva imagen o elimine esa línea para usar el valor por defecto de Compose.
 
 ---
 

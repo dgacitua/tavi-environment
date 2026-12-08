@@ -2,3 +2,5 @@
 !pyproject.toml
 !uv.lock
 !check_env.py
+!tests/
+!tests/dummy_llm_test.py
