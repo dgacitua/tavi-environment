@@ -36,8 +36,10 @@ dependencies = [
     # MCP
     "mcp[cli]>=1.24,<2",            # langchain-mcp-adapters 0.3.x aún exige mcp 1.x
     "langchain-mcp-adapters==0.3.2",
+    "fastmcp==2.14.7",
 
     # Utilidades y notebooks
+    "fastapi==0.165.2",
     "python-dotenv",
     "pydantic>=2",
     "jupyterlab==4.6.7",
