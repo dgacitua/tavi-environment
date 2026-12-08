@@ -48,6 +48,7 @@ RUN useradd --create-home --uid 1000 --shell /bin/bash tavi
 # El venv va en la MISMA ruta que en la etapa de construcción
 COPY --from=builder --chown=tavi:tavi /opt/tavi/.venv /opt/tavi/.venv
 COPY --chown=tavi:tavi pyproject.toml uv.lock check_env.py /opt/tavi/
+COPY --chown=tavi:tavi tests/dummy_llm_test.py /opt/tavi/tests/
 
 ENV PATH="/opt/tavi/.venv/bin:${PATH}" \
     VIRTUAL_ENV=/opt/tavi/.venv \
@@ -62,6 +63,7 @@ EXPOSE 8888
 
 # Falla el build si algún import clave no funciona
 RUN python /opt/tavi/check_env.py --quiet
+RUN python -m unittest discover -s /opt/tavi/tests -p '*_test.py'
 
 ENTRYPOINT ["tini", "--"]
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.root_dir=/workspace"]

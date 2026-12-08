@@ -1,5 +1,5 @@
 # Construye la imagen tavi-environment para amd64 y arm64 en runners nativos
-# de GitHub y la publica en Docker Hub al crear un tag de versión (v2027.1.0).
+# de GitHub y la publica en Docker Hub al crear un tag de versión (vX.Y.Z).
 #
 # Configuración previa en GitHub (Settings > Secrets and variables > Actions):
 #   Variable  DOCKERHUB_USERNAME : usuario u organización de Docker Hub
@@ -9,13 +9,19 @@ name: Publicar imagen en Docker Hub
 
 on:
   push:
-    tags: ["v*.*.*"]            # publica: git tag v2027.1.0 && git push origin v2027.1.0
+    tags: ["v*.*.*"]            # publica: git tag vX.Y.Z && git push origin vX.Y.Z
   pull_request:                 # solo construye (no publica) para validar cambios
     paths:
       - Dockerfile
+      - .dockerignore
       - pyproject.toml
       - uv.lock
       - check_env.py
+      - tests/dummy_llm_test.py
+      - scripts/sync_version.py
+      - compose.yaml
+      - .devcontainer/devcontainer.json
+      - .env.example
       - .github/workflows/docker-publish.yml
   workflow_dispatch:
 
@@ -34,6 +40,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: El lockfile existe
         run: test -f uv.lock || { echo "::error::Falta uv.lock. Ejecute 'uv lock' y súbalo."; exit 1; }
+      - name: Las versiones coinciden con pyproject.toml
+        run: python3 scripts/sync_version.py --check
       - name: El tag coincide con pyproject.toml y Dockerfile
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
