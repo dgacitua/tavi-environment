@@ -2,7 +2,7 @@
 services:
   lab:
     # Reemplazar por el registro donde publique la imagen el profesor
-    image: dgacitua/tavi-environment:2027.1.0
+    image: dgacitua/tavi-environment:${IMAGE_VERSION:-2027.1.0}
     container_name: tavi-environment
     ports:
       - "127.0.0.1:8888:8888"          # solo accesible desde el propio computador
