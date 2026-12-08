@@ -4,7 +4,7 @@
 
 [project]
 name = "tavi-env"
-version = "2027.1.0"
+version = "2027.1.1"
 description = "Entorno Python + LangChain para el curso TAVI (USACH)"
 license = "MIT"
 requires-python = "==3.12.*"

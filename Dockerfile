@@ -31,7 +31,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ########################  Etapa 2: imagen final  ########################
 FROM python:${PYTHON_VERSION}-slim-${DEBIAN_RELEASE}
 
-ARG IMAGE_VERSION=2027.1.0
+ARG IMAGE_VERSION=2027.1.1
 LABEL org.opencontainers.image.title="tavi-environment" \
       org.opencontainers.image.description="Entorno del curso Taller de Agentes Virtuales Inteligentes (USACH)" \
       org.opencontainers.image.version="${IMAGE_VERSION}" \
